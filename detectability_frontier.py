@@ -144,14 +144,16 @@ def check_significance_vs_power():
     print()
 
 
-# === threshold vs linear: equation (6) for INWORKS ===========================
+# === threshold vs linear: equation (6), hypothetical cohort of Section 3.5 ======
 def check_threshold_bound(tau_mGy=20.0):
     """Deaths to resolve a threshold at tau, as a multiple of those to detect the slope:
-    at least 4 sigma_D^2 / tau^2 - 1, with sigma_D from the published mean and Table 1 Zrms."""
+    at least 4 sigma_D^2 / tau^2 - 1. Hypothetical cohort (Section 3.5): death-weighted
+    doses with mean 20.9 mGy (INWORKS published mean) and RMS equal to the Table 1 full-cohort
+    Zrms. The two INWORKS summaries are weighted differently; the cohort is illustrative."""
     _, D, _, lo, hi = INWORKS_ROWS[0]
     zrms = round(1e3 * zrms_from_ci(D, lo, hi), 1)
     sd = np.sqrt(zrms ** 2 - INWORKS_MEAN_DOSE_MGY ** 2)
-    print(f"INWORKS threshold bound: sigma_D = {sd:.1f} mGy, sqrt(2) sigma_D = {np.sqrt(2) * sd:.0f} mGy; "
+    print(f"Hypothetical cohort (Section 3.5) threshold bound: sigma_D = {sd:.1f} mGy, sqrt(2) sigma_D = {np.sqrt(2) * sd:.0f} mGy; "
           f"at {tau_mGy:.0f} mGy, D_tau >= {4 * sd ** 2 / tau_mGy ** 2 - 1:.1f} x D_beta")
     print()
 

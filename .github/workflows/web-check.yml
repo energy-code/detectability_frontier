@@ -1,0 +1,33 @@
+name: web calculator matches Python
+
+# Runs only when the calculator, its reference values, or the Python it ports changes.
+on:
+  push:
+    paths: ["web/**", "tools/**", "detectability_frontier.py", ".github/workflows/web-check.yml"]
+  pull_request:
+    paths: ["web/**", "tools/**", "detectability_frontier.py", ".github/workflows/web-check.yml"]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy scipy
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      # the committed reference values must be reproduced by the port
+      - run: node web/test_frontier.js
+      # so must values regenerated from the current detectability_frontier.py
+      # (a byte diff of golden.js would fail on last-digit platform differences)
+      - run: python tools/make_golden.py
+      - run: node web/test_frontier.js
+      - if: failure()
+        run: |
+          echo "The web calculator (web/frontier.js) no longer matches detectability_frontier.py."
+          echo "If you changed detectability_frontier.py, run: python tools/make_golden.py"
+          echo "then: node web/test_frontier.js, and commit web/golden.js."
+          echo "If the test still fails, update web/frontier.js to match the Python."

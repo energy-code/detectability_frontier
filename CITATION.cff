@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this code or the web calculator, please cite the article."
+title: "Detectability Frontier: code and web calculator"
+type: software
+authors:
+  - family-names: Stein
+    given-names: Adam
+license: MIT
+repository-code: "https://github.com/energy-code/detectability_frontier"
+url: "https://energy-code.github.io/detectability_frontier/"
+# TODO on publication: add year, volume and article number to preferred-citation, and remove status.
+preferred-citation:
+  type: article
+  status: in-press
+  journal: "BMC Medical Research Methodology"
+  doi: "10.1186/s12874-026-03139-x"
+  title: "A Detectability Frontier for Excess-Relative-Rate Models of Rare Outcomes, with Application to Low-Dose Radiation Epidemiology"
+  authors:
+    - family-names: Stein
+      given-names: Adam

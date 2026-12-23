@@ -1,0 +1,799 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detectability Frontier Calculator</title>
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<script src="vendor/katex/katex.min.js"></script>
+<style>
+  /* ===== fonts (vendored: STIX Two Text, SIL OFL 1.1) ======================== */
+  @font-face { font-family:"STIX Two Text"; font-weight:400; font-style:normal; font-display:swap;
+    src:url(vendor/stix/stix-two-text-latin-400-normal.woff2) format("woff2");
+    unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+  @font-face { font-family:"STIX Two Text"; font-weight:400; font-style:normal; font-display:swap;
+    src:url(vendor/stix/stix-two-text-greek-400-normal.woff2) format("woff2");
+    unicode-range:U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF; }
+  @font-face { font-family:"STIX Two Text"; font-weight:600; font-style:normal; font-display:swap;
+    src:url(vendor/stix/stix-two-text-latin-600-normal.woff2) format("woff2");
+    unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+  @font-face { font-family:"STIX Two Text"; font-weight:600; font-style:normal; font-display:swap;
+    src:url(vendor/stix/stix-two-text-greek-600-normal.woff2) format("woff2");
+    unicode-range:U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF; }
+  @font-face { font-family:"STIX Two Text"; font-weight:400; font-style:italic; font-display:swap;
+    src:url(vendor/stix/stix-two-text-latin-400-italic.woff2) format("woff2");
+    unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+  @font-face { font-family:"STIX Two Text"; font-weight:400; font-style:italic; font-display:swap;
+    src:url(vendor/stix/stix-two-text-greek-400-italic.woff2) format("woff2");
+    unicode-range:U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF; }
+
+  /* ===== palette: light, then dark (system setting or the Theme button) ====== */
+  :root {
+    --font:"STIX Two Text",Cambria,"Times New Roman",serif; --size:17px;
+    --bg:#fff; --fg:#1b1b1b; --muted:#5a5a5a; --line:#cfcfcf; --rule:#1b1b1b; --accent:#23408e; --pt:#9c1d1d;
+    --shade:rgba(35,64,142,0.06); --field:#fff; --grid:#e6e6e6; --frame:#1b1b1b; --lw:1.6px; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg:#14161a; --fg:#e4e2dc; --muted:#9a9890; --line:#3c3f45; --rule:#e4e2dc; --accent:#a9b9ec; --pt:#e88a7a;
+      --shade:rgba(169,185,236,0.07); --field:#1b1e23; --grid:#2a2d33; --frame:#e4e2dc; }
+  }
+  :root[data-theme="dark"] {
+    --bg:#14161a; --fg:#e4e2dc; --muted:#9a9890; --line:#3c3f45; --rule:#e4e2dc; --accent:#a9b9ec; --pt:#e88a7a;
+    --shade:rgba(169,185,236,0.07); --field:#1b1e23; --grid:#2a2d33; --frame:#e4e2dc; }
+
+  /* ===== page ================================================================ */
+  [hidden] { display:none !important; }
+  body { font-family:var(--font); font-size:var(--size); line-height:1.45; color:var(--fg); background:var(--bg); margin:0; padding:16px; }
+  main { max-width: 1000px; margin: 0 auto; }
+  .bar { display:flex; justify-content:flex-end; font-size:0.85em; }
+  .bar button { width:auto; font-size:0.95em; }
+  h1 { font-size:1.55rem; font-weight:600; margin:6px 0 4px; border-bottom:2px solid var(--rule); padding-bottom:6px; }
+  .sub { margin:0 0 16px; }
+  .grid { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 28px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: minmax(0,1fr); } }
+  .warn { color:var(--pt); font-weight:600; }
+  .hint { color:var(--muted); font-size:0.85em; margin:2px 0 4px; }
+  .derived { color:var(--muted); font-size:0.9em; }
+  .note { color:var(--muted); font-size:0.88em; }
+  details { margin: 6px 0 0; }
+  summary { cursor:pointer; }
+
+  /* ===== inputs: numbered sections ========================================== */
+  .grid > section:first-child { counter-reset:sec; }
+  fieldset { border:none; border-top:1px solid var(--line); margin:0 0 14px; padding:4px 0 6px; min-width:0; }
+  legend { font-weight:600; padding:0 8px 0 0; color:var(--accent); }
+  legend::before { counter-increment:sec; content:"§" counter(sec) "  "; color:var(--muted); font-weight:400; }
+  .opt { font-weight:400; color:var(--muted); font-size:0.85em; }
+  label { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:6px 0; }
+  label span { flex:1; }
+  input, select, button { font:inherit; color:var(--fg); background:var(--field); border:1px solid var(--line); border-radius:0; padding:3px 6px; }
+  input { width: 9.5em; }
+  select { width: 13em; }
+  label input, label select { flex:0 1 auto; min-width:0; }
+  @media (max-width: 600px) { input { width: 7.5em; } select { width: 10.5em; } }
+
+  /* ===== tabs: solve-for modes and figure views ============================= */
+  .modes { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:16px; }
+  .modes label { margin:0; border-bottom:2px solid transparent; padding:3px 10px; cursor:pointer; }
+  .modes input { display:none; }
+  .modes label:has(input:checked) { border-bottom-color:var(--accent); color:var(--accent); }
+  .views { margin:22px 0 0; }
+  .examples { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 8px; margin:0 0 6px; font-size:0.9em; }
+  .examples span { color:var(--muted); }
+  .examples button { width:auto; cursor:pointer; font-size:0.95em; padding:2px 8px; }
+  .examples button:hover { border-color:var(--accent); color:var(--accent); }
+  #exNote { margin:0 0 14px; max-width:52em; }
+
+  /* ===== answer, details, substituted equations ============================== */
+  .answer { border-left:3px solid var(--accent); padding:4px 0 4px 14px; margin-bottom:12px; }
+  .answer .q { color:var(--muted); font-size:0.9em; }
+  .answer .a { font-size:1.7rem; font-weight:600; color:var(--accent); }
+  .answer.err .a { font-size:1rem; color:var(--pt); }
+  .answer .s { margin:4px 0 0; }
+  .calc-h { margin:14px 0 0; font-weight:600; font-size:0.95em; }
+  .calc-h + .deriv { margin-top:4px; }
+  table { border-collapse: collapse; width:100%; }
+  td { padding:5px 4px; border-bottom:1px solid var(--grid); vertical-align:top; }
+  td.v { text-align:right; font-variant-numeric: tabular-nums; white-space:nowrap; }
+  .deriv { margin:14px 0 6px; overflow-x:auto; border-top:1px solid var(--line); border-bottom:1px solid var(--line); padding:4px 0; }
+  .deriv .katex-display { margin:0.45em 0; text-align:left; }
+  .deriv .katex-display > .katex { text-align:left; padding-left:0.5em; }
+  .deriv .katex { font-size:1.08em; }
+  .deriv code { display:block; margin:4px 0; }
+  .symbols table td:first-child { width:4.5em; font-style:italic; }
+  .symbols td { font-size:0.9em; }
+
+  /* ===== paper, supplement and code ========================================== */
+  a { color:var(--accent); }
+  .refs-top { margin-top:0; }
+  .refs { margin:34px 0 8px; border-top:2px solid var(--rule); padding-top:6px; font-size:0.92em; }
+  .refs h2 { font-size:1.1rem; font-weight:600; margin:4px 0 8px; }
+  .refs dl { margin:0; display:grid; grid-template-columns:10em minmax(0,1fr); gap:6px 16px; }
+  .refs dt { font-weight:600; }
+  .refs dd { margin:0; }
+  .refs code { font-size:0.92em; overflow-wrap:anywhere; }
+  @media (max-width:600px) { .refs dl { grid-template-columns:minmax(0,1fr); gap:2px; } .refs dd { margin-bottom:8px; } }
+
+  /* ===== frontier chart ====================================================== */
+  #chart, #nomo { width:100%; height:auto; display:block; margin-top:10px; }
+  #chart text, #nomo text { fill:var(--fg); font-size:12px; font-family:var(--font); }
+  #chart .gridl { stroke:var(--grid); }
+  #chart .frame { stroke:var(--frame); }
+  #chart .frontier { stroke:var(--accent); stroke-width:var(--lw); }
+  #chart .shade { fill:var(--shade); }
+  #chart .pt, #nomo .pt { fill:var(--pt); }
+  #chart .guide { stroke:var(--pt); }
+  #chart .lbl-dec { fill:var(--accent); }
+  #chart .lbl-reg { stroke:var(--bg); stroke-width:4px; paint-order:stroke; stroke-linejoin:round; }
+
+  /* ===== nomogram ============================================================ */
+  #nomo .ax { stroke:var(--frame); stroke-width:1.2; }
+  #nomo .tk { stroke:var(--frame); }
+  #nomo .pre { fill:var(--muted); font-size:11px; }
+  #nomo .hdr { font-weight:600; font-size:13px; }
+  #nomo .iso { stroke:var(--accent); stroke-width:var(--lw); }
+  #nomo .dot { fill:var(--accent); }
+  #nomo .conv { fill:var(--muted); font-size:11px; }
+
+  /* ===== lookup table (booktabs rules) ======================================= */
+  #lookup { margin-top:10px; overflow-x:auto; }
+  .lookup { border-collapse:collapse; width:auto; margin:0 auto; font-variant-numeric:tabular-nums; }
+  .lcap { margin:0 0 6px; }
+  .lookup th, .lookup td { padding:3px 12px; text-align:right; border:none; }
+  .lookup thead tr:first-child th { border-top:2px solid var(--rule); }
+  .lookup thead tr:last-child th { border-bottom:1px solid var(--rule); font-weight:400; }
+  .lookup tbody tr:last-child td { border-bottom:2px solid var(--rule); }
+  .lookup tbody tr:nth-child(5n) td { padding-bottom:9px; }
+  .lookup th:first-child, .lookup td:first-child { text-align:left; }
+  .lookup .hl td { color:var(--accent); font-weight:600; }
+  .lookup .hlc { color:var(--accent); }
+  .lookup .hit { outline:1px solid var(--pt); }
+  .lookup th, .lookup td { white-space:nowrap; }
+  @media (max-width: 600px) {
+    .lookup th, .lookup td { padding:3px 6px; font-size:0.85em; }
+    /* equation numbers follow the equation instead of overlapping it */
+    .deriv .katex { font-size:0.88em; }
+    .deriv .katex-display > .katex { display:inline-block; padding-left:0; }
+    .deriv .katex-display > .katex > .katex-html { padding-right:4.6em; }
+  }
+</style>
+</head>
+<body>
+<main>
+<div class="bar"><button id="themeBtn" type="button"></button></div>
+<h1>Detectability frontier calculator</h1>
+<p class="sub">How many people does a study need to detect an effect? What is the smallest effect a given
+study can detect? This calculator answers both for any study that fits a linear excess-relative-rate model,
+rate = λ₀(1 + βZ), to a rare outcome such as cancer deaths. Choose a question, enter what you know, and
+read the answer.</p>
+<p class="hint">The answers solve the detectability frontier, K² = N·p·Z<sub>rms</sub>²·β², equation (5) of Stein, “A Detectability
+Frontier for Excess-Relative-Rate Models of Rare Outcomes.” The exposure unit cancels, and any unit can be used.</p>
+<p class="hint refs-top"><a href="#refs">Paper</a> · <a href="#refs">Additional file 1</a> ·
+  <a href="https://github.com/energy-code/detectability_frontier">Code</a></p>
+<p id="selfcheck" class="warn" hidden></p>
+
+<div class="examples" id="examples"><span>Load an example from the paper:</span>
+  <button type="button" data-ex="t2">People (Table 2)</button>
+  <button type="button" data-ex="t4">Smallest effect (Table 4)</button>
+  <button type="button" data-ex="t3">Smallest exposure (Table 3)</button>
+  <button type="button" data-ex="t1">RMS exposure from a published CI (Table 1)</button>
+</div>
+<p class="hint" id="exNote" hidden></p>
+
+<div class="modes" id="modes">
+  <label><input type="radio" name="mode" value="people" checked>How many people?</label>
+  <label><input type="radio" name="mode" value="effect">Smallest detectable effect?</label>
+  <label><input type="radio" name="mode" value="events">How many outcome events?</label>
+  <label><input type="radio" name="mode" value="exposure">Smallest detectable exposure?</label>
+</div>
+
+<div class="grid">
+<section>
+  <fieldset id="fsSize">
+    <legend>Study size</legend>
+    <label id="rowSizeMode"><span>Enter as</span>
+      <select id="sizeMode"><option value="people">People and baseline risk</option><option value="events">Outcome events</option></select></label>
+    <label id="rowD"><span>Expected outcome events, D</span><input id="D" type="number" value="20000" min="0" step="any"></label>
+    <label id="rowN"><span>People, N</span><input id="N" type="number" value="100000" min="0" step="any"></label>
+    <label id="rowP"><span>Baseline risk of the outcome over follow-up, p <span id="pOpt" class="opt"></span></span>
+      <input id="p" type="number" value="0.2" min="0" max="1" step="any"></label>
+    <div class="derived" id="Dderived"></div>
+  </fieldset>
+
+  <fieldset id="fsEffect">
+    <legend>Effect</legend>
+    <label id="rowEffMode"><span>Enter as</span>
+      <select id="effMode"><option value="theta">Effect (%)</option><option value="slope">Slope β and RMS exposure</option></select></label>
+    <label id="rowTheta"><span>Effect to detect, βZ<sub>rms</sub> (%)</span><input id="theta" type="number" value="1" min="0" step="any"></label>
+    <p class="hint" id="thetaHint">The effect βZ<sub>rms</sub> is the excess relative rate at the RMS exposure.
+      An effect of 1% means the outcome rate is 1% above baseline.</p>
+    <label id="rowBeta"><span>Slope β (excess relative rate per <span class="u"></span>)</span><input id="beta" type="number" value="0.5" min="0" step="any"></label>
+  </fieldset>
+
+  <fieldset id="fsExp">
+    <legend>Exposure <span id="expOpt" class="opt"></span></legend>
+    <label><span>Exposure unit</span><input id="unit" type="text" value="unit"></label>
+    <div id="expRows">
+      <label><span>Enter as</span>
+        <select id="doseMode"><option value="rms">RMS exposure</option><option value="msd">Mean and SD</option></select></label>
+      <label id="rowZ"><span>RMS exposure (<span class="u"></span>)</span><input id="zrms" type="number" value="" min="0" step="any"></label>
+      <label id="rowMean" hidden><span>Mean exposure (<span class="u"></span>)</span><input id="zmean" type="number" value="" min="0" step="any"></label>
+      <label id="rowSD" hidden><span>SD of exposure (<span class="u"></span>)</span><input id="zsd" type="number" value="" min="0" step="any"></label>
+      <p class="hint">Weighted by expected outcome events. Z<sub>rms</sub> = √(mean² + SD²).
+        <span id="zOut"></span></p>
+      <details>
+        <summary>Recover RMS exposure from a published linear-ERR estimate</summary>
+        <p class="hint">SE = CI width / (2z), then Z<sub>rms</sub> = 1/(SE·√D), in the unit of the published slope.
+          The recovered value is an information-equivalent exposure. It understates the literal RMS exposure, mostly
+          through the high-exposure tail.</p>
+        <label><span>Outcome events, D</span><input id="ciD" type="number" step="any"></label>
+        <label><span>Lower CL of β (per <span class="u"></span>)</span><input id="ciLo" type="number" step="any"></label>
+        <label><span>Upper CL of β (per <span class="u"></span>)</span><input id="ciHi" type="number" step="any"></label>
+        <label><span>CI level</span><select id="ciLevel"><option value="0.90">90%</option><option value="0.95" selected>95%</option></select></label>
+        <div class="derived">Z<sub>rms</sub> = <b id="ciZ">–</b> <button id="ciUse" type="button" disabled>Use</button></div>
+      </details>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Test</legend>
+    <label><span>Significance level, α</span><input id="alpha" type="number" value="0.05" min="0" max="0.5" step="any"></label>
+    <label><span>Test</span><select id="sided"><option value="1">One-sided</option><option value="2">Two-sided</option></select></label>
+    <label><span>Power</span><input id="power" type="number" value="0.8" min="0.01" max="0.999" step="any"></label>
+    <div class="derived">K = z<sub>α</sub> + z<sub>pow</sub> = <b id="Kout"></b></div>
+  </fieldset>
+</section>
+
+<section>
+  <div id="answer" class="answer"><div class="q" id="ansQ"></div><div class="a" id="ansA"></div>
+    <p class="s" id="ansS"></p></div>
+  <table id="details"></table>
+  <p class="note">A decisive result is significant at level α and has the stated power for the effect in
+    question. “Detect” means a decisive result in this sense. The frontier is neither a significance test nor a
+    power calculation. It is a property of the estimator and the exposure distribution. A study below it can still
+    return a significant estimate, but not a decisive result.</p>
+  <p class="note">The answers assume perfect information: each person’s exposure, all confounders and the baseline
+    rates are known exactly. They use the low-exposure limit, in which βZ is small. They are minima. A real study
+    needs at least this many people or outcome events, or a larger effect.</p>
+  <div class="calc-h">Calculation <span class="opt">(equation numbers from the paper)</span></div>
+  <div id="deriv" class="deriv"></div>
+  <details class="symbols"><summary>Symbols</summary>
+    <table>
+      <tr><td>K</td><td>z<sub>α</sub> + z<sub>pow</sub>, the frontier constant set by the test</td></tr>
+      <tr><td>D</td><td>expected outcome events (deaths or cases) in the study, = N·p</td></tr>
+      <tr><td>N, p</td><td>people in the study; baseline risk of the outcome over follow-up</td></tr>
+      <tr><td>β</td><td>slope: excess relative rate per unit of exposure</td></tr>
+      <tr><td>Z<sub>rms</sub></td><td>root-mean-square exposure, weighted by expected outcome events</td></tr>
+      <tr><td>βZ<sub>rms</sub></td><td>effect: the excess relative rate at the RMS exposure</td></tr>
+      <tr><td>MDE</td><td>minimum detectable effect: the smallest detectable slope β at a given RMS exposure and study size</td></tr>
+    </table>
+    <p class="hint">Equation numbers refer to the paper.</p>
+  </details>
+</section>
+</div>
+
+<div class="modes views" id="views">
+  <label><input type="radio" name="view" value="table" checked>Table</label>
+  <label><input type="radio" name="view" value="chart">Frontier chart</label>
+  <label><input type="radio" name="view" value="nomo">Nomogram</label>
+</div>
+<svg id="chart" viewBox="0 0 860 470" role="img" aria-label="Detectability frontier"></svg>
+<svg id="nomo" viewBox="0 0 860 480" role="img" aria-label="Detectability nomogram" hidden></svg>
+<div id="lookup" hidden></div>
+<p class="note" id="chartNote"></p>
+
+<!-- TODO on publication: add year, volume and article number, replace "In press" and the DOI note, and link Additional file 1. -->
+<section id="refs" class="refs">
+  <h2>Paper, supplement and code</h2>
+  <dl>
+    <dt>Paper</dt>
+    <dd>Stein A. A Detectability Frontier for Excess-Relative-Rate Models of Rare Outcomes, with Application to
+      Low-Dose Radiation Epidemiology. BMC Medical Research Methodology. In press.
+      <a href="https://doi.org/10.1186/s12874-026-03139-x">https://doi.org/10.1186/s12874-026-03139-x</a> (the link becomes active on publication).</dd>
+    <dt>Additional file 1</dt>
+    <dd>Distinguishing a dose threshold from a linear response: the derivation of equation (6), and a
+      simulation that illustrates it, with its script. Published with the paper by the journal.</dd>
+    <dt>Code</dt>
+    <dd><a href="https://github.com/energy-code/detectability_frontier">github.com/energy-code/detectability_frontier</a>.
+      <a href="https://github.com/energy-code/detectability_frontier/blob/main/detectability_frontier.py"><code>detectability_frontier.py</code></a>
+      reproduces Tables 1–5 and Figure 2;
+      <a href="https://github.com/energy-code/detectability_frontier/blob/main/floor_figure.R"><code>floor_figure.R</code></a>
+      reproduces Figure 1.</dd>
+    <dt>This calculator</dt>
+    <dd><a href="https://github.com/energy-code/detectability_frontier/blob/main/web/frontier.js"><code>web/frontier.js</code></a>
+      ports the paper's closed forms to JavaScript. It is tested against values computed by
+      <code>detectability_frontier.py</code> on every change to the repository and each time this page loads.
+      It runs entirely in the browser and sends no data.</dd>
+    <dt>License</dt>
+    <dd>Code: MIT. Bundled STIX Two Text font: SIL Open Font License 1.1. Bundled KaTeX: MIT.</dd>
+  </dl>
+</section>
+</main>
+
+<script src="frontier.js"></script>
+<script src="golden.js"></script>
+<script src="test_frontier.js"></script>
+<script>
+(function () {
+  "use strict";
+  var F = Frontier;
+  var $ = function (id) { return document.getElementById(id); };
+
+  // --- self-check against the Python reference values ---------------------------
+  var chk = runGolden(F, GOLDEN);
+  if (chk.failures.length) {
+    $("selfcheck").hidden = false;
+    $("selfcheck").textContent = "Self-check failed: " + chk.failures.length + " of " + chk.n +
+      " values differ from detectability_frontier.py. First: " + chk.failures[0];
+  }
+
+  // --- formatting -----------------------------------------------------------------
+  var SUP = { "-": "⁻", "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹" };
+  function pow10(k) { return "10" + String(k).split("").map(function (c) { return SUP[c]; }).join(""); }
+  function fmt(x, sig) {
+    sig = sig || 3;
+    if (!isFinite(x)) return "–";
+    if (x === 0) return "0";
+    var a = Math.abs(x);
+    if (a >= 1e6 || a < 1e-3) {
+      var e = Math.floor(Math.log10(a)), m = Number((x / Math.pow(10, e)).toPrecision(sig));
+      if (Math.abs(m) >= 10) { m /= 10; e += 1; }
+      return (m === 1 ? "" : m + " × ") + pow10(e);
+    }
+    return Number(x.toPrecision(sig)).toLocaleString("en-US", { maximumSignificantDigits: sig });
+  }
+  // K as the paper prints it, the sum of the rounded quantiles (1.645 + 0.842 = 2.487); answers use the unrounded K
+  function Ktxt(alpha, power) { return (Number(F.normPpf(1 - alpha).toFixed(3)) + Number(F.normPpf(power).toFixed(3))).toFixed(3); }
+  function pct(x) { return fmt(100 * x) + "%"; }
+  function num(id) { var v = $(id).value; return v === "" ? NaN : parseFloat(v); }
+  function pos(x) { return isFinite(x) && x > 0; }
+  function show(id, on) { $(id).toggleAttribute("hidden", !on); }   // works for SVG too
+
+  // --- read inputs ----------------------------------------------------------------
+  function mode() { return document.querySelector('input[name="mode"]:checked').value; }
+  function zrms() {
+    return $("doseMode").value === "rms" ? num("zrms") : F.zrms_from_mean_sd(num("zmean"), num("zsd"));
+  }
+
+  // which inputs each mode needs
+  function layout(m) {
+    var sizeMode = $("sizeMode").value, effMode = $("effMode").value, solveSize = m === "events" || m === "people";
+    show("rowSizeMode", !solveSize);
+    show("rowD", !solveSize && sizeMode === "events");
+    show("rowN", !solveSize && sizeMode === "people");
+    show("rowP", m === "people" || m === "events" || sizeMode === "people");
+    $("pOpt").textContent = m === "events" ? "(optional, to report people)" : "";
+    show("fsSize", true);
+    show("fsEffect", m !== "effect");
+    show("rowEffMode", m === "events" || m === "people");
+    show("rowTheta", (m === "events" || m === "people") && effMode === "theta");
+    show("thetaHint", (m === "events" || m === "people") && effMode === "theta");
+    show("rowBeta", m === "exposure" || effMode === "slope");
+    show("expRows", m !== "exposure");
+    $("expOpt").textContent = m === "effect" ? "(optional, to report the slope per unit)"
+      : (m === "events" || m === "people") && effMode === "theta" ? "(optional, to report the slope per unit)" : "";
+    show("rowZ", $("doseMode").value === "rms");
+    show("rowMean", $("doseMode").value === "msd");
+    show("rowSD", $("doseMode").value === "msd");
+    var u = $("unit").value || "unit";
+    document.querySelectorAll(".u").forEach(function (el) { el.textContent = u; });
+  }
+
+  // --- solve ----------------------------------------------------------------------
+  function update() {
+    var m = mode();
+    layout(m);
+    var u = $("unit").value || "unit";
+    var alpha = num("alpha") / parseInt($("sided").value, 10), power = num("power");
+    var Kv = F.K_of(alpha, power), Ks = isFinite(Kv) ? Ktxt(alpha, power) : "–";
+    $("Kout").textContent = Ks;
+
+    var sizeMode = $("sizeMode").value, p = num("p"), Z = zrms(), beta = num("beta");
+    $("zOut").textContent = pos(Z) ? "RMS exposure used: " + fmt(Z) + " " + u + "." : "";
+    var Dv = sizeMode === "events" ? num("D") : num("N") * p;
+    $("Dderived").textContent = (m === "effect" || m === "exposure") && sizeMode === "people" && pos(Dv)
+      ? "Expected outcome events, D = N·p = " + fmt(Dv) : "";
+    var theta = $("effMode").value === "theta" ? num("theta") / 100 : beta * Z;
+    var studyTxt = sizeMode === "people" ? "of " + fmt(num("N")) + " people with a baseline risk of " + fmt(p)
+                                         : "with " + fmt(Dv) + " expected outcome events";
+
+    var rows = [], err = null, res = null, eq = [];
+    var uT = "\\text{" + u.replace(/[\\{}$%^_#&~]/g, "") + "}";
+    var lineD = sizeMode === "people"
+      ? { tex: "D = Np = " + tnum(num("N")) + " \\times " + tnum(p) + " = " + tnum(Dv) } : null;
+    if (alpha > 0 && alpha < 0.5 && power > 0 && power < 1)
+      eq.push({ tex: "K = z_{" + q(1 - alpha) + "} + z_{" + q(power) + "} = " + f3(F.normPpf(1 - alpha)) +
+                     " + " + f3(F.normPpf(power)) + " = " + Ks });
+    if (!(alpha > 0 && alpha < 0.5 && power > 0 && power < 1)) err = "Enter 0 < α < 0.5 (each tail) and 0 < power < 1.";
+    else if (m === "effect") {
+      if (!pos(Dv)) err = "Enter the study size.";
+      else {
+        var th = F.theta_min(Dv, Kv);
+        if (lineD) eq.push(lineD);
+        eq.push({ tex: "(\\beta Z_{\\mathrm{rms}})_{\\min} = \\frac{K}{\\sqrt{D}} = \\frac{" + Ks + "}{\\sqrt{" + tnum(Dv) + "}} = " +
+                       tnum(th) + " = " + tpct(th), tag: "(8)" });
+        if (pos(Z)) eq.push({ tex: "\\mathrm{MDE} = \\frac{K}{Z_{\\mathrm{rms}}\\sqrt{D}} = \\frac{" + Ks + "}{" +
+                                   tnum(Z) + "\\sqrt{" + tnum(Dv) + "}} = " + tnum(th / Z) + "\\ \\text{per}\\ " + uT });
+        res = { q: "Smallest effect this study can detect (excess relative rate at the RMS exposure)",
+                a: pct(th), D: Dv, theta: th,
+                s: "A study " + studyTxt + " can give a decisive result only if the excess relative rate is at least " +
+                   pct(th) + ". A smaller effect, adding up to " + fmt(th * Dv) + " outcome events, can go undetected." };
+        if (pos(Z)) rows.push(["Smallest detectable slope, MDE = K / (Z<sub>rms</sub>√D)", fmt(th / Z) + " per " + u]);
+        rows.push(["Largest number of excess outcome events that can go undetected, K√D", fmt(th * Dv)]);
+        if (sizeMode === "people" && pos(p)) rows.push(["Largest added individual risk that can go undetected, K√(p/N)", fmt(th * p)]);
+      }
+    } else if (m === "events" || m === "people") {
+      if (!pos(theta)) err = $("effMode").value === "theta" ? "Enter the effect to detect." : "Enter the slope β and the RMS exposure.";
+      else if (m === "people" && !(pos(p) && p <= 1)) err = "Enter the baseline risk p (0 < p ≤ 1).";
+      else {
+        var Dn = F.events_required(theta, Kv);
+        res = { theta: theta, D: Dn };
+        if ($("effMode").value === "slope")
+          eq.push({ tex: "\\beta Z_{\\mathrm{rms}} = " + tnum(beta) + " \\times " + tnum(Z) + " = " + tnum(theta) });
+        eq.push({ tex: "D = \\left(\\frac{K}{\\beta Z_{\\mathrm{rms}}}\\right)^{2} = \\left(\\frac{" + Ks + "}{" + tnum(theta) +
+                       "}\\right)^{2} = " + tnum(Dn), tag: "from (5)" });
+        if (pos(p) && p <= 1)
+          eq.push({ tex: "N = \\frac{D}{p} = \\frac{" + tnum(Dn) + "}{" + tnum(p) + "} = " + tnum(Dn / p), tag: "from (5)" });
+        var effTxt = "an excess relative rate of " + pct(theta) +
+          ($("effMode").value === "slope" ? " (slope " + fmt(beta) + " per " + u + " at an RMS exposure of " + fmt(Z) + " " + u + ")" : "");
+        if (m === "events") {
+          res.q = "Expected outcome events needed for a decisive result"; res.a = "D = " + fmt(Dn);
+          res.s = "A study needs at least " + fmt(Dn) + " expected outcome events to detect " + effTxt + ".";
+        } else {
+          var Nn = F.people_required(theta, p, Kv);
+          res.q = "People needed for a decisive result"; res.a = "N = " + fmt(Nn);
+          res.s = "A study needs at least " + fmt(Nn) + " people, with a baseline risk of " + fmt(p) +
+                  ", to detect " + effTxt + ".";
+        }
+        if ($("effMode").value === "slope") rows.push(["Effect to detect, βZ<sub>rms</sub>", pct(theta)]);
+        if (m === "people") rows.push(["Expected outcome events, D = (K/βZ<sub>rms</sub>)²", fmt(Dn)]);
+        else if (pos(p) && p <= 1) rows.push(["People at baseline risk p = " + fmt(p) + ", N = D/p", fmt(F.people_required(theta, p, Kv))]);
+      }
+    } else if (m === "exposure") {
+      if (!pos(Dv)) err = "Enter the study size.";
+      else if (!pos(beta)) err = "Enter the slope β.";
+      else {
+        var zmin = F.exposure_min(beta, Dv, Kv);
+        if (lineD) eq.push(lineD);
+        eq.push({ tex: "Z_{\\min} = \\frac{K}{\\beta\\sqrt{D}} = \\frac{" + Ks + "}{" + tnum(beta) + "\\sqrt{" + tnum(Dv) +
+                       "}} = " + tnum(zmin) + "\\ " + uT, tag: "(7)" });
+        res = { q: "Smallest RMS exposure at which the slope is detectable",
+                a: fmt(zmin) + " " + u, D: Dv, theta: F.theta_min(Dv, Kv), z: zmin,
+                s: "A study " + studyTxt + " can detect a slope of " + fmt(beta) + " per " + u +
+                   " only if the RMS exposure is at least " + fmt(zmin) + " " + u + ". Below that exposure, it cannot give a decisive result." };
+        rows.push(["Smallest detectable effect at this study size, K/√D", pct(res.theta)]);
+      }
+    }
+
+    $("answer").className = "answer" + (err ? " err" : "");
+    $("ansQ").textContent = err ? "" : res.q;
+    $("ansA").textContent = err || res.a;
+    var sideTxt = $("sided").value === "2" ? "two-sided" : "one-sided";
+    $("ansS").textContent = err ? "" : res.s + " Decisive means significant at " + sideTxt + " α = " + fmt(num("alpha")) +
+      " with " + fmt(100 * power) + "% power.";
+    show("ansS", !err); document.querySelector(".calc-h").toggleAttribute("hidden", !!err);
+    $("details").innerHTML = rows.map(function (r) { return "<tr><td>" + r[0] + '</td><td class="v">' + r[1] + "</td></tr>"; }).join("");
+    $("deriv").innerHTML = err ? "" : eq.map(renderEq).join("");
+    if (err) { $("chart").innerHTML = ""; $("nomo").innerHTML = ""; $("lookup").innerHTML = ""; $("chartNote").textContent = ""; return; }
+
+    // x axis in people when a baseline risk applies, otherwise in outcome events
+    var xp = (m === "people") || (pos(p) && (m === "events" || sizeMode === "people"));
+    var right = m === "exposure" ? { c: beta, label: "RMS exposure (" + u + ")", short: "Z (" + u + ")" }
+              : pos(Z) ? { c: Z, label: "slope β (per " + u + ")", short: "β (per " + u + ")" } : null;
+    var view = document.querySelector('input[name="view"]:checked').value;
+    show("chart", view === "chart"); show("nomo", view === "nomo"); show("lookup", view === "table");
+    if (view === "chart") {
+      drawChart(chartSpec(m, Kv, res, xp ? p : 1, xp, { p: p, Z: Z, beta: beta, u: u }));
+      $("chartNote").textContent = "The line is the detectability frontier for K = " + Ks +
+        ". Studies above the line can give a decisive result; studies below it cannot. The dot marks the answer.";
+    } else if (view === "nomo") {
+      drawNomo(Kv, res, xp ? p : NaN, right);
+      $("chartNote").textContent = "A straight line through values on any two scales meets the third scale at the answer, " +
+        "because log(effect) = log K − ½ log D. The line drawn passes through your K and your answer. " +
+        "Rotate a ruler about your K to read other study sizes.";
+    } else {
+      drawTable(Kv, res, xp ? p : NaN, Ks);
+      $("chartNote").textContent = "Each entry is the " + (xp ? "number of people, (K/effect)²/p," : "number of expected outcome events, (K/effect)²,") +
+        " needed to detect the effect in its row with the test in its column. Your effect's row and your test's column are highlighted, and your answer is outlined.";
+    }
+  }
+
+  // --- drawing width: the figure is drawn at the width it is shown, so text stays 12px
+  function plotWidth() { return Math.max(320, Math.min(860, document.querySelector("main").clientWidth)); }
+
+  // --- TeX helpers for the substituted equations -----------------------------------
+  function f3(x) { return x.toFixed(3); }
+  function q(x) { return String(Number(x.toPrecision(4))); }
+  function tnum(x, sig) {
+    sig = sig || 3;
+    if (!isFinite(x)) return "\\text{–}";
+    var a = Math.abs(x);
+    if (a !== 0 && (a >= 1e6 || a < 1e-3)) {
+      var e = Math.floor(Math.log10(a)), mm = Number((x / Math.pow(10, e)).toPrecision(sig));
+      if (Math.abs(mm) >= 10) { mm /= 10; e += 1; }
+      return (mm === 1 ? "" : mm + " \\times ") + "10^{" + e + "}";
+    }
+    return Number(x.toPrecision(sig)).toLocaleString("en-US", { maximumSignificantDigits: sig }).replace(/,/g, "\\,");
+  }
+  function tpct(x) { return tnum(100 * x) + "\\%"; }
+  function renderEq(l) {
+    var tex = l.tex + (l.tag ? "\\tag*{" + l.tag + "}" : "");
+    if (window.katex) return katex.renderToString(tex, { displayMode: true, throwOnError: false });
+    return "<code>" + tex.replace(/</g, "&lt;") + "</code>";
+  }
+
+  // --- nomogram: parallel log scales K | theta (= beta*Zrms) | D, log theta = log K - 1/2 log D -------
+  function drawNomo(Kv, res, p, right) {
+    var W = plotWidth(), narrow = W < 600, T = 44, Bt = 448, xA = narrow ? 34 : 250, xB = narrow ? W - 46 : 730;
+    $("nomo").setAttribute("viewBox", "0 0 " + W + " 480");
+    var L10 = Math.log10, s = [], k, y, v;
+    var Kmin = Math.min(1, Kv / 1.1), Kmax = Math.max(6.5, Kv * 1.1);
+    var mu = Math.min(narrow ? 200 : 300, (Bt - T) / (L10(Kmax) - L10(Kmin))), mv = 78;
+    var t = mu / (mu + mv), xM = xA + t * (xB - xA), mw = mu * mv / (mu + mv);
+    var A0 = (T + Bt) / 2 + mu * (L10(Kmin) + L10(Kmax)) / 2;
+    function yA(K) { return A0 - mu * L10(K); }
+    var B0 = (T + Bt) / 2 + 60 - (mv / 2) * L10(res.D);   // answer just below centre, so the line slopes
+    function yB(D) { return B0 + (mv / 2) * L10(D); }
+    var M0 = (1 - t) * A0 + t * B0;
+    function yM(th) { return M0 - mw * L10(th); }
+    function inR(yy) { return yy >= T - 0.5 && yy <= Bt + 0.5; }
+    function tick(x, yy, len) { s.push('<line class="tk" x1="' + x + '" x2="' + (x + len) + '" y1="' + yy + '" y2="' + yy + '"/>'); }
+    function text(x, yy, str, anchor, cls) {
+      s.push('<text x="' + x + '" y="' + (yy + 4) + '" text-anchor="' + (anchor || "start") + '"' + (cls ? ' class="' + cls + '"' : "") + '>' + str + '</text>');
+    }
+    [xA, xM, xB].forEach(function (x) { s.push('<line class="ax" x1="' + x + '" x2="' + x + '" y1="' + T + '" y2="' + Bt + '"/>'); });
+    text(xA, T - 22, "K", "middle", "hdr");
+    text(xM, T - 22, 'βZ<tspan dy="3" font-size="9">rms</tspan>', "middle", "hdr");
+    text(xB, T - 22, "D", "middle", "hdr");
+
+    // K scale: values right, common (alpha, power) settings left
+    for (v = Math.ceil(Kmin * 10) / 10; v <= Kmax + 1e-9; v = Math.round((v + 0.1) * 10) / 10) {
+      var major = (narrow ? [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8] : [1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 7, 8, 9]).indexOf(v) >= 0;
+      tick(xA, yA(v), major ? 8 : 4);
+      if (major) text(xA + 12, yA(v), String(v));
+    }
+    [[0.05, 0.5, "α .05 1-sided, 50%"], [0.05, 0.8, "α .05 1-sided, 80%"],
+     [0.025, 0.8, "α .05 2-sided, 80%"], [0.025, 0.9, "α .05 2-sided, 90%"],
+     [0.01, 0.95, "α .01 1-sided, 95%"]].forEach(function (r) {
+      var Kp = F.K_of(r[0], r[1]);
+      if (Kp >= Kmin && Kp <= Kmax) { tick(xA - 6, yA(Kp), 6); if (!narrow) text(xA - 10, yA(Kp), r[2], "end", "pre"); }
+    });
+
+    // theta scale: percent left, optional slope or exposure right
+    var lo = (M0 - Bt) / mw, hi = (M0 - T) / mw;
+    for (k = Math.floor(lo); k <= Math.ceil(hi); k++) {
+      for (var mm = 1; mm <= 9; mm++) {
+        v = mm * Math.pow(10, k); y = yM(v);
+        if (!inR(y) || v > 10) continue;
+        var lab = mm === 1 || mm === 2 || mm === 5;
+        tick(xM - (mm === 1 ? 8 : 4), y, mm === 1 ? 8 : 4);
+        if (lab) text(xM - 12, y, String(Number((100 * v).toPrecision(2))) + "%", "end");
+      }
+    }
+    if (right && !narrow) {
+      var lc = L10(right.c);
+      for (k = Math.ceil(lo - lc); k <= Math.floor(hi - lc); k++) {
+        y = yM(Math.pow(10, k + lc)); tick(xM, y, 5); text(xM + 8, y, fmt(Math.pow(10, k)), "start", "conv");
+      }
+      text(xM + 8, T - 6, right.short, "start", "conv");
+    }
+
+    // D scale right; N = D/p further right when a baseline risk applies
+    var dlo = (T - B0) / (mv / 2), dhi = (Bt - B0) / (mv / 2);
+    for (k = Math.floor(dlo); k <= Math.ceil(dhi); k++) {
+      for (mm = 1; mm <= 9; mm++) {
+        y = yB(mm * Math.pow(10, k)); if (!inR(y) || k < 0) continue;
+        tick(xB, y, mm === 1 ? 8 : 4);
+        if (mm === 1) text(xB + 12, y, pow10(k));
+      }
+    }
+    if (isFinite(p)) {                                // same axis, read as people: N = D / p
+      text(xB - 12, T - 22, "N", "end", "hdr");
+      text(xB - 12, T - 6, "p = " + fmt(p), "end", "conv");
+      for (k = Math.floor(dlo - L10(p)); k <= Math.ceil(dhi - L10(p)); k++) {
+        y = yB(Math.pow(10, k) * p); if (!inR(y) || k < 0) continue;
+        tick(xB - 8, y, 8); text(xB - 12, y, pow10(k), "end", "conv");
+      }
+    }
+
+    // the isopleth through K and the answer
+    var ya = yA(Kv), yb = yB(res.D), ym = yM(res.theta);
+    s.push('<line class="iso" x1="' + xA + '" y1="' + ya + '" x2="' + xB + '" y2="' + yb + '"/>');
+    s.push('<circle class="dot" cx="' + xA + '" cy="' + ya + '" r="4"/>');
+    s.push('<circle class="pt" cx="' + xM + '" cy="' + ym + '" r="5"/>');
+    s.push('<circle class="pt" cx="' + xB + '" cy="' + yb + '" r="5"/>');
+    $("nomo").innerHTML = s.join("");
+  }
+
+  // --- lookup table: events (or people) required by theta and test ---------------------
+  function drawTable(Kv, res, p, Ks) {
+    var cols = [[0.05, 0.8], [0.05, 0.9], [0.025, 0.8], [0.025, 0.9], [0.01, 0.95]].map(function (c) {
+      return { a: c[0], w: c[1], K: F.K_of(c[0], c[1]) };
+    });
+    var mine = -1;
+    cols.forEach(function (c, i) { if (Math.abs(c.K - Kv) < 1e-9) mine = i; });
+    if (mine < 0) { cols.push({ a: NaN, w: NaN, K: Kv }); mine = cols.length - 1; }
+    var lt = Math.log10(res.theta), ths = [];
+    for (var e = Math.floor(lt) - 2; e <= Math.ceil(lt) + 2; e++) {
+      [1, 2, 5].forEach(function (m) {
+        var v = m * Math.pow(10, e);
+        if (v >= res.theta / 60 && v <= Math.min(res.theta * 40, 1) && Math.abs(v / res.theta - 1) > 1e-6) ths.push(v);
+      });
+    }
+    ths.push(res.theta); ths.sort(function (a, b) { return a - b; });
+    var unitN = isFinite(p);
+    var h = '<p class="lcap">' + (unitN ? "People needed for a decisive result, by effect and test (baseline risk p = " + fmt(p) + ")"
+                                                     : "Expected outcome events needed for a decisive result, by effect and test") + "</p><table class=\"lookup\"><thead>";
+    h += "<tr><th>α (1-sided)</th>" + cols.map(function (c, i) {
+      return "<th" + (i === mine ? ' class="hlc"' : "") + ">" + (isFinite(c.a) ? fmt(c.a) : "yours") + "</th>"; }).join("") + "</tr>";
+    h += "<tr><th>Effect \\ power</th>" + cols.map(function (c, i) {
+      return "<th" + (i === mine ? ' class="hlc"' : "") + ">" + (isFinite(c.w) ? c.w.toFixed(2) : "K = " + Ks) + "</th>"; }).join("") + "</tr></thead><tbody>";
+    ths.forEach(function (th) {
+      var me = th === res.theta;
+      h += "<tr" + (me ? ' class="hl"' : "") + "><td>" + String(Number((100 * th).toPrecision(3))) + "%</td>" + cols.map(function (c, i) {
+        var D = F.events_required(th, c.K);
+        return "<td" + (me && i === mine ? ' class="hit"' : i === mine ? ' class="hlc"' : "") + ">" + fmt(unitN ? D / p : D) + "</td>";
+      }).join("") + "</tr>";
+    });
+    $("lookup").innerHTML = h + "</tbody></table>";
+  }
+
+  // --- chart specs: the y axis is what the tab solves for, the x axis what it varies ----
+  // Every frontier is a power law, so it is a straight line on log-log axes; all of them
+  // fall from left to right, so "decisive result possible" is always above the line.
+  function chartSpec(m, Kv, res, scale, xIsPeople, o) {
+    var u = o.u, sizeLab = xIsPeople ? "People, N (baseline risk p = " + fmt(scale) + ")" : "Expected outcome events, D",
+        sizeShort = xIsPeople ? "People, N" : "Outcome events, D";
+    if (m === "effect")
+      return { x: res.D / scale, y: res.theta, f: function (x) { return F.theta_min(x * scale, Kv); },
+               xlab: sizeLab, xshort: sizeShort, ylab: "Smallest detectable effect", yshort: "Smallest effect", ypct: true,
+               right: pos(o.Z) ? { mul: 1 / o.Z, label: "slope β (per " + u + ")" } : null };
+    if (m === "events")
+      return { x: res.theta, y: res.D, f: function (th) { return F.events_required(th, Kv); }, xpct: true,
+               xlab: "Effect (excess relative rate at the RMS exposure)", xshort: "Effect",
+               ylab: "Expected outcome events needed, D", yshort: "Events needed, D",
+               right: pos(o.p) && o.p <= 1 ? { mul: 1 / o.p, label: "people, N (p = " + fmt(o.p) + ")" } : null };
+    if (m === "people") {
+      var N = res.D / o.p;
+      if ($("effMode").value === "slope")             // the paper's Figure 2: people against RMS exposure
+        return { x: o.Z, y: N, f: function (z) { return F.people_required(o.beta * z, o.p, Kv); },
+                 xlab: "RMS exposure (" + u + "), slope β = " + fmt(o.beta) + " per " + u, xshort: "RMS exposure (" + u + ")",
+                 ylab: "People needed, N (p = " + fmt(o.p) + ")", yshort: "People needed, N",
+                 right: { mul: o.p, label: "outcome events, D" } };
+      return { x: res.theta, y: N, f: function (th) { return F.people_required(th, o.p, Kv); }, xpct: true,
+               xlab: "Effect (excess relative rate at the RMS exposure)", xshort: "Effect",
+               ylab: "People needed, N (p = " + fmt(o.p) + ")", yshort: "People needed, N",
+               right: { mul: o.p, label: "outcome events, D" } };
+    }
+    return { x: res.D / scale, y: res.z, f: function (x) { return F.exposure_min(o.beta, x * scale, Kv); },   // exposure
+             xlab: sizeLab, xshort: sizeShort,
+             ylab: "Smallest detectable RMS exposure (" + u + ")", yshort: "RMS exposure (" + u + ")",
+             right: { mul: o.beta, label: "effect", pct: true } };
+  }
+
+  // --- chart: one frontier line on log-log axes, the answer marked -----------------------
+  function drawChart(c) {
+    var right = c.right, W = plotWidth(), narrow = W < 600, H = narrow ? 340 : 470, L = narrow ? 58 : 82,
+        R = right ? (narrow ? 62 : 92) : (narrow ? 12 : 22), T = 16, B = 52;
+    $("chart").setAttribute("viewBox", "0 0 " + W + " " + H);
+    var L10 = Math.log10, lx = L10(c.x);
+    function ly(xl) { return L10(c.f(Math.pow(10, xl))); }
+    var slope = Math.abs(ly(lx + 1) - ly(lx)), hs = (narrow ? 2 : 3) / Math.max(1, slope);
+    var x0 = Math.floor(lx - hs), x1 = Math.ceil(lx + hs);
+    if (c.xpct && x1 > 0) { x0 -= x1; x1 = 0; }       // a relative effect axis stops at 100%
+    var y1 = Math.ceil(Math.max(ly(x0), ly(x1))), y0 = Math.floor(Math.min(ly(x0), ly(x1)));
+    function sx(v) { return L + (v - x0) / (x1 - x0) * (W - L - R); }
+    function sy(v) { return T + (y1 - v) / (y1 - y0) * (H - T - B); }
+    function dec(k, isPct) {                          // plain numbers near 1, powers of ten beyond
+      if (isPct) return fmt(100 * Math.pow(10, k)) + "%";
+      return k >= 4 || k <= -4 ? pow10(k) : fmt(Math.pow(10, k));
+    }
+    var ystep = Math.ceil((y1 - y0) / (narrow ? 6 : 9));   // thin the labels on tall ranges
+    var s = [], k;
+    s.push('<defs><clipPath id="plot"><rect x="' + L + '" y="' + T + '" width="' + (W - L - R) + '" height="' + (H - T - B) + '"/></clipPath></defs>');
+    for (k = x0; k <= x1; k++) {
+      s.push('<line x1="' + sx(k) + '" x2="' + sx(k) + '" y1="' + T + '" y2="' + (H - B) + '" class="gridl"/>');
+      s.push('<text x="' + sx(k) + '" y="' + (H - B + 18) + '" text-anchor="middle">' + dec(k, c.xpct) + '</text>');
+      s.push('<line x1="' + sx(k) + '" x2="' + sx(k) + '" y1="' + (H - B) + '" y2="' + (H - B - 6) + '" class="frame"/>');
+    }
+    for (k = y0; k <= y1; k++) {
+      s.push('<line x1="' + L + '" x2="' + (W - R) + '" y1="' + sy(k) + '" y2="' + sy(k) + '" class="gridl"/>');
+      if ((k - y0) % ystep === 0) s.push('<text x="' + (L - 8) + '" y="' + (sy(k) + 4) + '" text-anchor="end">' + dec(k, c.ypct) + '</text>');
+      s.push('<line x1="' + L + '" x2="' + (L + 6) + '" y1="' + sy(k) + '" y2="' + sy(k) + '" class="frame"/>');
+    }
+    if (right) {                                      // second y axis: y * mul, at its own decades
+      var lc = L10(right.mul), rstep = ystep;
+      for (k = Math.ceil(y0 + lc); k <= Math.floor(y1 + lc); k++) {
+        if (k % rstep) continue;
+        s.push('<text x="' + (W - R + 8) + '" y="' + (sy(k - lc) + 4) + '">' + dec(k, right.pct) + '</text>');
+        s.push('<line x1="' + (W - R) + '" x2="' + (W - R + 5) + '" y1="' + sy(k - lc) + '" y2="' + sy(k - lc) + '" class="frame"/>');
+      }
+      s.push('<text transform="translate(' + (W - 14) + ',' + (T + (H - T - B) / 2) + ') rotate(90)" text-anchor="middle">' + right.label + '</text>');
+    }
+    s.push('<text x="' + (L + (W - L - R) / 2) + '" y="' + (H - 10) + '" text-anchor="middle">' + (narrow ? c.xshort : c.xlab) + '</text>');
+    s.push('<text transform="translate(' + (narrow ? 12 : 18) + ',' + (T + (H - T - B) / 2) + ') rotate(-90)" text-anchor="middle">' +
+           (narrow ? c.yshort : c.ylab) + '</text>');
+    s.push('<g clip-path="url(#plot)">');
+    s.push('<polygon class="shade" points="' + sx(x0) + ',' + sy(ly(x0)) + ' ' + sx(x1) + ',' + sy(ly(x1)) +
+           ' ' + sx(x1) + ',' + T + ' ' + sx(x0) + ',' + T + '"/>');
+    s.push('<line x1="' + sx(x0) + '" y1="' + sy(ly(x0)) + '" x2="' + sx(x1) + '" y2="' + sy(ly(x1)) + '" class="frontier"/>');
+    s.push('</g>');
+    s.push('<text x="' + (sx(x1) - 10) + '" y="' + (T + 20) + '" text-anchor="end" class="lbl-dec lbl-reg">decisive result possible</text>');
+    var px = sx(lx), py = sy(L10(c.y));
+    s.push('<line x1="' + px + '" x2="' + px + '" y1="' + py + '" y2="' + (H - B) + '" class="guide" stroke-dasharray="3 3"/>');
+    s.push('<line x1="' + L + '" x2="' + px + '" y1="' + py + '" y2="' + py + '" class="guide" stroke-dasharray="3 3"/>');
+    s.push('<text x="' + (sx(x0) + 10) + '" y="' + (H - B - 12) + '" class="lbl-reg">decisive result not possible</text>');
+    s.push('<circle cx="' + px + '" cy="' + py + '" r="5" class="pt"/>');
+    s.push('<rect x="' + L + '" y="' + T + '" width="' + (W - L - R) + '" height="' + (H - T - B) + '" fill="none" class="frame"/>');
+    $("chart").innerHTML = s.join("");
+  }
+
+  // --- recover RMS exposure from a published confidence interval --------------------
+  function updateCI() {
+    var Dv = num("ciD"), lo = num("ciLo"), hi = num("ciHi"), lev = parseFloat($("ciLevel").value);
+    var valid = pos(Dv) && isFinite(lo) && isFinite(hi) && hi > lo;
+    var z = valid ? F.zrms_from_ci(Dv, lo, hi, lev) : NaN;
+    $("ciZ").textContent = valid ? fmt(z) + " " + ($("unit").value || "unit") : "–";
+    $("ciUse").disabled = !valid;
+    return z;
+  }
+  $("ciUse").addEventListener("click", function () {
+    $("doseMode").value = "rms";
+    $("zrms").value = Number(updateCI().toPrecision(4));
+    update();
+  });
+
+  // --- worked examples from the paper (exposure in mGy, so beta = 0.5 per Gy is 0.0005 per mGy)
+  var BASE = { sizeMode: "people", D: "", N: "", p: 0.2, effMode: "theta", theta: "", beta: "", unit: "mGy",
+               doseMode: "rms", zrms: "", zmean: "", zsd: "", ciD: "", ciLo: "", ciHi: "", ciLevel: "0.95",
+               alpha: 0.05, sided: "1", power: 0.8 };
+  var EXAMPLES = {
+    t4: { mode: "effect", set: { N: 1e5 },
+          note: "Table 4: a study of 10⁵ people with baseline risk p = 0.20 (α = 0.05 one-sided, 80% power). " +
+                "The paper gives a maximum hidden excess relative rate of 1.76% and a maximum added individual risk of 3.5 × 10⁻³." },
+    t2: { mode: "people", set: { effMode: "slope", beta: 0.0005, zrms: 0.7 },
+          note: "Table 2: slope β = 0.5 per Gy (0.0005 per mGy) at an RMS dose of 0.7 mGy, p = 0.20. " +
+                "The paper gives 2.5 × 10⁸ people." },
+    t3: { mode: "exposure", set: { N: 3.35e8, beta: 0.0005 },
+          note: "Table 3: the US population (3.35 × 10⁸, p = 0.20) and β = 0.5 per Gy (0.0005 per mGy). " +
+                "The paper gives a floor of 0.608 mGy: below that RMS dose, no study up to the entire US population can return a decisive result for this slope." },
+    t1: { mode: "effect", set: { sizeMode: "events", D: 28089, ciD: 28089, ciLo: 0.00027, ciHi: 0.00077, ciLevel: "0.90" }, useCI: true,
+          note: "Table 1: INWORKS full cohort, 28089 deaths, ERR 0.52 per Gy (90% CI 0.27 to 0.77; entered per mGy). " +
+                "The paper recovers an RMS dose of 39.3 mGy." }
+  };
+  document.querySelectorAll("#examples button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var ex = EXAMPLES[b.getAttribute("data-ex")], vals = Object.assign({}, BASE, ex.set);
+      Object.keys(vals).forEach(function (k) { $(k).value = vals[k]; });
+      document.querySelector('input[name="mode"][value="' + ex.mode + '"]').checked = true;
+      document.querySelector("#fsExp details").open = !!ex.useCI;
+      if (ex.useCI) $("zrms").value = Number(updateCI().toPrecision(4));
+      $("exNote").textContent = ex.note; show("exNote", true);
+      updateCI(); update();
+    });
+  });
+
+  // --- light/dark (theme cycles auto/light/dark; ?theme= and ?view= preset them) -----
+  var root = document.documentElement, qs = new URLSearchParams(location.search);
+  var THEMES = ["auto", "light", "dark"], theme = qs.get("theme") || "auto";
+  function applyLook() {
+    if (theme === "auto") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", theme);
+    $("themeBtn").textContent = "Theme: " + theme;
+  }
+  var v0 = document.querySelector('input[name="view"][value="' + (qs.get("view") || "table") + '"]');
+  if (v0) v0.checked = true;
+  $("themeBtn").addEventListener("click", function () {
+    theme = THEMES[(THEMES.indexOf(theme) + 1) % 3]; applyLook();
+  });
+  applyLook();
+  var lastW = 0;
+  window.addEventListener("resize", function () { var w = plotWidth(); if (w !== lastW) { lastW = w; update(); } });
+
+  document.querySelectorAll("main > section input, main > section select, .grid input, .grid select, .modes input").forEach(function (el) {
+    el.addEventListener("input", function () { show("exNote", false); updateCI(); update(); });
+  });
+  update();
+})();
+</script>
+</body>
+</html>

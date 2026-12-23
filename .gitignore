@@ -1,6 +1,7 @@
 # generated figures and artifacts (reproducible from the scripts)
 *.png
 *.html
+!web/index.html
 *_files/
 
 # python
